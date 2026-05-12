@@ -17,7 +17,7 @@ UniqueFd::UniqueFd(UniqueFd&& other) noexcept
 }
 
 UniqueFd& UniqueFd::operator=(UniqueFd&& other) noexcept {
-    if(this != &other) {
+    if (this != &other) {
         reset();
         fd = other.fd;
         other.fd = -1;
@@ -35,7 +35,7 @@ UniqueFd::operator bool() const {
 }
 
 void UniqueFd::reset(int newFd) {
-    if(fd >= 0)
+    if (fd >= 0)
         ::close(fd);
 
     fd = newFd;

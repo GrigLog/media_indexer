@@ -1,13 +1,14 @@
 #include "src/MediaFiles.h"
 
 #include <nlohmann/json.hpp>
+#include "MediaFiles.h"
 
 
-std::string serializeMediaFiles(const MediaFiles& files) {
+std::string MediaFiles::serialize() const {
     const nlohmann::json mediaJson{
-        {"audio", files.audio},
-        {"video", files.video},
-        {"images", files.images}
+        {"audio", audio},
+        {"video", video},
+        {"images", images}
     };
 
     return mediaJson.dump() + "\n";

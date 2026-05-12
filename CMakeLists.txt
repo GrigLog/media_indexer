@@ -10,10 +10,11 @@ find_package(Threads REQUIRED)
 
 add_executable(media_indexer
     src/AppConfig.cpp
+    src/Application.cpp
     src/HttpServer.cpp
     src/MediaFiles.cpp
     src/MediaScanner.cpp
-    src/OutputWriter.cpp
+    src/MediaType.cpp
     src/SharedMediaState.cpp
     src/UniqueFd.cpp
     src/main.cpp
@@ -31,8 +32,8 @@ target_link_libraries(media_indexer PRIVATE
     Threads::Threads
 )
 
-if(MSVC)
+if (MSVC)
     target_compile_options(media_indexer PRIVATE /W4 /permissive-)
 else()
     target_compile_options(media_indexer PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+endif ()

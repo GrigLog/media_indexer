@@ -1,15 +1,25 @@
 #pragma once
 
+#include <filesystem>
+#include <initializer_list>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+
+#include "src/MediaType.h"
 #include "src/MediaFiles.h"
 
-#include <filesystem>
 
-
+//TODO: add some kind of caching? But task specification didn't mention optimization at all...
 class MediaScanner {
-    std::filesystem::path rootPath;
+    const std::filesystem::path rootPath;
 
 public:
     explicit MediaScanner(std::filesystem::path rootPath);
+    MediaFiles scan();
 
-    MediaFiles scan() const;
+protected:
+    std::string getRelativePath(const std::filesystem::path& path) const;
+    void sortResults(MediaFiles& files);
 };
