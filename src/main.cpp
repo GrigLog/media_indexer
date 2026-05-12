@@ -42,9 +42,19 @@ static void runHttpMode(const AppConfig& config) {
     server.run();
 }
 
+void printUsage(std::ostream& out, std::string_view programName) {
+    out << "Usage: " << programName << " [--path <directory>] [--interval <seconds>] [--http]\n"
+        << "\n"
+        << "Options:\n"
+        << "  --path <directory>    Directory to scan recursively. Default: $HOME\n"
+        << "  --interval <seconds>  Scan interval in seconds. Default: 60\n"
+        << "  --http                Serve JSON at http://localhost:1234/media_files instead of writing a file\n"
+        << "  -h, --help            Show this help message\n";
+}
+
 int main(int argc, char* argv[]) {
     try {
-        const auto config = parseCommandLine(argc, argv);
+        const auto config = AppConfig::fromCommandLine(argc, argv);
 
         if(config.showHelp) {
             printUsage(std::cout, argc > 0 ? argv[0] : "media_indexer");

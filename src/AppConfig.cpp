@@ -36,7 +36,16 @@ static void validateScanPath(const std::filesystem::path& path) {
         throw std::invalid_argument("scan path is not a directory: " + path.string());
 }
 
-AppConfig parseCommandLine(int argc, char* argv[]) {
+std::filesystem::path getHomeDirectory() {
+    const auto* home = std::getenv("HOME");
+
+    if(home == nullptr || std::string_view(home).empty())
+        throw std::runtime_error("HOME environment variable is not set");
+
+    return home;
+}
+
+AppConfig AppConfig::fromCommandLine(int argc, char* argv[]) {
     const auto homePath = getHomeDirectory();
 
     AppConfig config;
@@ -63,23 +72,4 @@ AppConfig parseCommandLine(int argc, char* argv[]) {
         validateScanPath(config.scanPath);
 
     return config;
-}
-
-std::filesystem::path getHomeDirectory() {
-    const auto* home = std::getenv("HOME");
-
-    if(home == nullptr || std::string_view(home).empty())
-        throw std::runtime_error("HOME environment variable is not set");
-
-    return home;
-}
-
-void printUsage(std::ostream& out, std::string_view programName) {
-    out << "Usage: " << programName << " [--path <directory>] [--interval <seconds>] [--http]\n"
-        << "\n"
-        << "Options:\n"
-        << "  --path <directory>    Directory to scan recursively. Default: $HOME\n"
-        << "  --interval <seconds>  Scan interval in seconds. Default: 60\n"
-        << "  --http                Serve JSON at http://localhost:1234/media_files instead of writing a file\n"
-        << "  -h, --help            Show this help message\n";
 }

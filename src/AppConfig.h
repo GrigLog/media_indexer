@@ -11,8 +11,6 @@ struct AppConfig {
     std::chrono::seconds interval{60};
     bool httpMode = false;
     bool showHelp = false;
-};
 
-AppConfig parseCommandLine(int argc, char* argv[]);
-std::filesystem::path getHomeDirectory();
-void printUsage(std::ostream& out, std::string_view programName);
+    static AppConfig fromCommandLine(int argc, char* argv[]);
+};

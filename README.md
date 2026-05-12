@@ -11,30 +11,25 @@
 ## Сборка
 
 ```bash
-cmake -S . -B build
-cmake --build build
+cmake -S . -B build && cmake --build build
 ```
 
-Проект собирается как C++20-приложение. Зависимость `nlohmann/json` добавлена в репозиторий как header-only файл.
-
 ## Запуск
-
-По умолчанию приложение сканирует `$HOME` раз в 60 секунд и атомарно обновляет файл `$HOME/.media_files`:
 
 ```bash
 ./build/media_indexer
 ```
 
-Можно задать каталог и периодичность:
+По умолчанию приложение сканирует `$HOME` раз в 60 секунд и атомарно обновляет файл `$HOME/.media_files`. Можно задать каталог и периодичность:
 
 ```bash
 ./build/media_indexer --path /home/user/media --interval 10
 ```
 
-HTTP-режим не создает и не обновляет файл `$HOME/.media_files`. Последний результат доступен по адресу `http://localhost:1234/media_files`:
+Можно также включить HTTP-режим. В нем программа не создает и не обновляет файл `$HOME/.media_files`, а актуальный статус доступен по адресу `http://localhost:1234/media_files`:
 
 ```bash
-./build/media_indexer --path /home/user/media --interval 10 --http
+./build/media_indexer --http
 curl http://localhost:1234/media_files
 ```
 
