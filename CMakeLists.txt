@@ -14,6 +14,8 @@ add_executable(media_indexer
     src/MediaFiles.cpp
     src/MediaScanner.cpp
     src/OutputWriter.cpp
+    src/SharedMediaState.cpp
+    src/UniqueFd.cpp
     src/main.cpp
 )
 

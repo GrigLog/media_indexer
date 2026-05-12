@@ -8,12 +8,8 @@
 #include <string_view>
 #include <utility>
 
+#include "src/EMediaType.h"
 
-enum class EMediaType {
-    Audio,
-    Video,
-    Image
-};
 
 static std::string toLowerAscii(std::string_view value) {
     std::string result;

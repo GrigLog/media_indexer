@@ -2,6 +2,7 @@
 #include <exception>
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include "src/AppConfig.h"
@@ -9,6 +10,7 @@
 #include "src/MediaFiles.h"
 #include "src/MediaScanner.h"
 #include "src/OutputWriter.h"
+#include "src/SharedMediaState.h"
 
 
 static std::string scanToJson(const MediaScanner& scanner) {
@@ -42,6 +44,17 @@ static void runHttpMode(const AppConfig& config) {
     server.run();
 }
 
+static bool hasHelpArgument(int argc, char* argv[]) {
+    for(int index = 1; index < argc; ++index) {
+        const std::string_view arg = argv[index];
+
+        if(arg == "--help" || arg == "-h")
+            return true;
+    }
+
+    return false;
+}
+
 void printUsage(std::ostream& out, std::string_view programName) {
     out << "Usage: " << programName << " [--path <directory>] [--interval <seconds>] [--http]\n"
         << "\n"
@@ -53,13 +66,13 @@ void printUsage(std::ostream& out, std::string_view programName) {
 }
 
 int main(int argc, char* argv[]) {
+    if(hasHelpArgument(argc, argv)) {
+        printUsage(std::cout, argc > 0 ? argv[0] : "media_indexer");
+        return 0;
+    }
+
     try {
         const auto config = AppConfig::fromCommandLine(argc, argv);
-
-        if(config.showHelp) {
-            printUsage(std::cout, argc > 0 ? argv[0] : "media_indexer");
-            return 0;
-        }
 
         if(config.httpMode)
             runHttpMode(config);

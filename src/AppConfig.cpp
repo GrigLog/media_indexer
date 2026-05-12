@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 
 static std::string takeOptionValue(int& index, int argc, char* argv[], std::string_view optionName) {
@@ -16,29 +17,24 @@ static std::string takeOptionValue(int& index, int argc, char* argv[], std::stri
 
 static std::chrono::seconds parseInterval(std::string_view value) {
     long long seconds = 0;
-    const auto* begin = value.data();
-    const auto* end = value.data() + value.size();
+    const char* begin = value.data();
+    const char* end = value.data() + value.size();
     const auto result = std::from_chars(begin, end, seconds);
-
     if(result.ec != std::errc{} || result.ptr != end || seconds <= 0)
         throw std::invalid_argument("--interval must be a positive integer number of seconds");
-
     return std::chrono::seconds(seconds);
 }
 
 static void validateScanPath(const std::filesystem::path& path) {
     std::error_code error;
-
     if(!std::filesystem::exists(path, error) || error)
         throw std::invalid_argument("scan path does not exist: " + path.string());
-
     if(!std::filesystem::is_directory(path, error) || error)
         throw std::invalid_argument("scan path is not a directory: " + path.string());
 }
 
 std::filesystem::path getHomeDirectory() {
     const auto* home = std::getenv("HOME");
-
     if(home == nullptr || std::string_view(home).empty())
         throw std::runtime_error("HOME environment variable is not set");
 
@@ -54,10 +50,7 @@ AppConfig AppConfig::fromCommandLine(int argc, char* argv[]) {
 
     for(int index = 1; index < argc; ++index) {
         const std::string_view arg = argv[index];
-
-        if(arg == "--help" || arg == "-h") {
-            config.showHelp = true;
-        } else if(arg == "--http") {
+        if(arg == "--http") {
             config.httpMode = true;
         } else if(arg == "--path") {
             config.scanPath = takeOptionValue(index, argc, argv, "--path");
@@ -68,8 +61,6 @@ AppConfig AppConfig::fromCommandLine(int argc, char* argv[]) {
         }
     }
 
-    if(!config.showHelp)
-        validateScanPath(config.scanPath);
-
+    validateScanPath(config.scanPath);
     return config;
 }

@@ -6,59 +6,14 @@
 #include <sstream>
 #include <stdexcept>
 #include <string_view>
-#include <utility>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
-#include <unistd.h>
 
+#include "src/SharedMediaState.h"
+#include "src/UniqueFd.h"
 
-class UniqueFd {
-    int fd = -1;
-
-public:
-    UniqueFd() = default;
-    explicit UniqueFd(int fd)
-        : fd(fd) {
-    }
-    ~UniqueFd() {
-        reset();
-    }
-
-    UniqueFd(const UniqueFd&) = delete;
-    UniqueFd& operator=(const UniqueFd&) = delete;
-
-    UniqueFd(UniqueFd&& other) noexcept
-        : fd(other.fd) {
-        other.fd = -1;
-    }
-
-    UniqueFd& operator=(UniqueFd&& other) noexcept {
-        if(this != &other) {
-            reset();
-            fd = other.fd;
-            other.fd = -1;
-        }
-
-        return *this;
-    }
-
-    int get() const {
-        return fd;
-    }
-
-    explicit operator bool() const {
-        return fd >= 0;
-    }
-
-    void reset(int newFd = -1) {
-        if(fd >= 0)
-            ::close(fd);
-
-        fd = newFd;
-    }
-};
 
 static std::runtime_error errnoError(std::string_view action) {
     return std::runtime_error(std::string(action) + ": " + std::strerror(errno));
@@ -165,16 +120,6 @@ static UniqueFd createServerSocket(std::uint16_t port) {
         throw errnoError("failed to listen on server socket");
 
     return serverFd;
-}
-
-std::string SharedMediaState::get() const {
-    std::scoped_lock lock(mutex);
-    return json;
-}
-
-void SharedMediaState::set(std::string json) {
-    std::scoped_lock lock(mutex);
-    this->json = std::move(json);
 }
 
 HttpServer::HttpServer(const SharedMediaState& state, std::uint16_t port)
