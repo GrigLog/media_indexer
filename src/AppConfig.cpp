@@ -9,17 +9,16 @@ void AppConfig::setDefaultPaths() {
     const char* homePath = std::getenv("HOME");
     if (homePath == nullptr || std::string_view(homePath).empty())
         throw std::runtime_error("HOME environment variable is not set");
-
     scanPath = homePath;
-    outputPath = scanPath / ".media_files";
 }
 
-void AppConfig::validateScanPath() const {
+void AppConfig::validatePaths() {
     std::error_code error;
     if (!std::filesystem::exists(scanPath, error) || error)
         throw std::invalid_argument("scan path does not exist: " + scanPath.string());
     if (!std::filesystem::is_directory(scanPath, error) || error)
         throw std::invalid_argument("scan path is not a directory: " + scanPath.string());
+    outputPath = scanPath / ".media_files";
 }
 
 AppConfig AppConfig::fromCommandLine(int argc, char* argv[]) {
@@ -32,7 +31,7 @@ AppConfig AppConfig::fromCommandLine(int argc, char* argv[]) {
         } else if (arg == "--path") {
             config.scanPath = config.takeOptionValue(index, argc, argv, "--path");
         } else if (arg == "--interval") {
-            config.interval = config.parseInterval(config.takeOptionValue(index, argc, argv, "--interval"));
+            config.interval = config.parseSeconds(config.takeOptionValue(index, argc, argv, "--interval"));
         } else {
             throw std::invalid_argument("unknown argument: " + std::string(arg));
         }
@@ -41,7 +40,7 @@ AppConfig AppConfig::fromCommandLine(int argc, char* argv[]) {
     if (config.scanPath.empty()) {
         config.setDefaultPaths();        
     }
-    config.validateScanPath();
+    config.validatePaths();
     return config;
 }
 
@@ -53,7 +52,7 @@ std::string AppConfig::takeOptionValue(int& index, int argc, char* argv[], std::
     return argv[index];
 }
 
-std::chrono::seconds AppConfig::parseInterval(std::string_view value) {
+std::chrono::seconds AppConfig::parseSeconds(std::string_view value) {
     long long seconds = 0;
     const char* begin = value.data();
     const char* end = value.data() + value.size();

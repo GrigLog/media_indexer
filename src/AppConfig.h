@@ -15,8 +15,8 @@ struct AppConfig {
 
 protected:
     void setDefaultPaths();
-    void validateScanPath() const;
+    void validatePaths();
 
     static std::string takeOptionValue(int& index, int argc, char* argv[], std::string_view optionName);
-    static std::chrono::seconds parseInterval(std::string_view value);
+    static std::chrono::seconds parseSeconds(std::string_view value);
 };

@@ -1,15 +1,15 @@
 #include "src/Application.h"
 
-#include <thread>
-#include <utility>
+#include <chrono>
 #include <fstream>
 #include <stdexcept>
+#include <thread>
+#include <utility>
 
 #include "src/HttpServer.h"
 #include "src/MediaFiles.h"
 #include "src/MediaScanner.h"
 #include "src/SharedMediaState.h"
-#include "Application.h"
 
 
 Application::Application(AppConfig config)
@@ -25,24 +25,26 @@ void Application::run() {
 
 void Application::runFileMode() {
     MediaScanner scanner(config.scanPath);
+    auto nextRun = std::chrono::steady_clock::now();
 
     while (true) {
         writeOutputFile(scanner.scan().serialize());
-        std::this_thread::sleep_for(config.interval); //todo: account for time spent on I/O
+        nextRun += config.interval;
+        std::this_thread::sleep_until(nextRun);
     }
 }
 
 void Application::runHttpMode() {
     MediaScanner scanner(config.scanPath);
     SharedMediaState state;
-    state.set(scanner.scan().serialize());
-
-    std::jthread updater([&scanner, &state, interval = config.interval](std::stop_token stopToken) {
+    auto nextRun = std::chrono::steady_clock::now();
+    
+    std::jthread updater([this, &scanner, &state, &nextRun](std::stop_token stopToken) {
         while (!stopToken.stop_requested()) {
-            std::this_thread::sleep_for(interval); //todo: account for time spent on I/O
-
+            state.set(scanner.scan().serialize());
+            nextRun += config.interval;
             if (!stopToken.stop_requested())
-                state.set(scanner.scan().serialize());
+                std::this_thread::sleep_until(nextRun);                
         }
     });
 

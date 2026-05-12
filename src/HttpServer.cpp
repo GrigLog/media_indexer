@@ -8,6 +8,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include "HttpServer.h"
 
 
 std::runtime_error errnoError(std::string_view action) {
@@ -23,7 +24,6 @@ void HttpServer::run() const {
     const UniqueFd serverFd = createServerSocket();
 
     while (true) {
-        //todo: double-check fd logic
         sockaddr_in clientAddress{};
         socklen_t clientAddressSize = sizeof(clientAddress);
 
@@ -64,40 +64,43 @@ std::string HttpServer::receiveBytes(int clientFd) {
     return request;
 }
 
-void HttpServer::sendHttpResponse(int clientFd, std::string_view status, std::string_view contentType, std::string_view body) {
+void HttpServer::sendHttpResponse(int clientFd, HttpResponse response) {
     std::ostringstream headers;
-    headers << "HTTP/1.1 " << status << "\r\n"
-            << "Content-Type: " << contentType << "\r\n"
-            << "Content-Length: " << body.size() << "\r\n"
+    headers << "HTTP/1.1 " << response.status << "\r\n"
+            << "Content-Type: " << response.contentType << "\r\n"
+            << "Content-Length: " << response.body.size() << "\r\n"
             << "Connection: close\r\n"
             << "\r\n";
-
     sendBytes(clientFd, headers.str());
-    sendBytes(clientFd, body);
+    sendBytes(clientFd, response.body);
 }
 
-void HttpServer::handleClient(int clientFd) const {
-    std::string request = receiveBytes(clientFd);
+HttpRequest HttpServer::receiveHttpRequest(int clientFd) {
+    std::string message = receiveBytes(clientFd);
 
-    size_t lineEnd = request.find("\r\n");
-    std::string line = request.substr(0, lineEnd);
+    size_t lineEnd = message.find("\r\n");
+    std::string line = message.substr(0, lineEnd);
     if (!line.empty() && line.back() == '\r')
         line.pop_back();
 
     std::istringstream requestLineStream(line);
-    std::string method;
-    std::string target;
-    std::string version;
+    HttpRequest request;
 
-    requestLineStream >> method >> target >> version;
+    requestLineStream >> request.method >> request.target >> request.version;
+    return request;
+}
 
-    if (method == "GET" && target == "/media_files") {
-        sendHttpResponse(clientFd, "200 OK", "application/json", state.get());
-    } else if (method != "GET") {
-        sendHttpResponse(clientFd, "405 Method Not Allowed", "text/plain; charset=utf-8", "method not allowed\n");
+void HttpServer::handleClient(int clientFd) const {
+    HttpRequest request = receiveHttpRequest(clientFd);
+    HttpResponse response;
+    if (request.method == "GET" && request.target == "/media_files") {
+        response = {"200 OK", "application/json", state.get()};
+    } else if (request.method != "GET") {
+        response = {"405 Method Not Allowed", "text/plain; charset=utf-8", "method not allowed\n"};
     } else {
-        sendHttpResponse(clientFd, "404 Not Found", "text/plain; charset=utf-8", "not found\n");
+        response = {"404 Not Found", "text/plain; charset=utf-8", "not found\n"};
     }
+    sendHttpResponse(clientFd, response);
 }
 
 UniqueFd HttpServer::createServerSocket() const {
